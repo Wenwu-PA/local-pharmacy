@@ -33,31 +33,34 @@ class LocationsScreen extends StatelessWidget {
           action: TextButton(onPressed: onAdd, child: const Text('+ Добавить')),
         ),
         if (places.length >= 2)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _LocationTile(
-                  places[0],
-                  count(places[0]),
-                  () => onLocation(places[0]),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _LocationTile(
+                    places[0],
+                    count(places[0]),
+                    () => onLocation(places[0]),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _LocationTile(
-                  places[1],
-                  count(places[1]),
-                  () => onLocation(places[1]),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _LocationTile(
+                    places[1],
+                    count(places[1]),
+                    () => onLocation(places[1]),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         for (final place in places.skip(places.length >= 2 ? 2 : 0)) ...[
           const SizedBox(height: 12),
           PharmacyRow(
             icon: place.icon,
             title: place.name,
+            titleMaxLines: 1,
             subtitle: count(place),
             onTap: () => onLocation(place),
           ),
@@ -90,8 +93,11 @@ class _LocationTile extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             place.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
           ),
+          const Spacer(),
           const SizedBox(height: 6),
           Text(
             subtitle,

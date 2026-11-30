@@ -78,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
           PharmacyRow(
             icon: place.icon,
             title: place.name,
+            titleMaxLines: 1,
             onTap: () => widget.onLocation(place),
           ),
           const SizedBox(height: 9),

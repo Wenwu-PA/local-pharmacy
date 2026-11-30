@@ -1,5 +1,6 @@
 import 'package:local_pharmacy/frontend/app.dart';
 import 'package:local_pharmacy/frontend/shared/pharmacy_state.dart';
+import 'package:local_pharmacy/frontend/shared/screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart' show Quaternion;
@@ -198,6 +199,39 @@ void main() {
       greaterThanOrEqualTo(16),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Long storage names keep cards and rows aligned', (tester) async {
+    const longCard = 'Дорожная аптечная сумка для длительных поездок';
+    const longRow = 'Шкаф с лекарствами в дальней комнате у окна';
+    final state = PharmacyState()
+      ..addPlace(StoragePlace('Дом', StorageKind.home))
+      ..addPlace(StoragePlace(longCard, StorageKind.bag))
+      ..addPlace(StoragePlace('Машина', StorageKind.car))
+      ..addPlace(StoragePlace(longRow, StorageKind.work));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _openApp(tester, state: state);
+    await tester.tap(find.text('Аптека'));
+    await tester.pumpAndSettle();
+
+    Finder card(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(Panel)).first;
+
+    expect(tester.getSize(card('Дом')), tester.getSize(card(longCard)));
+    final counts = find.text('Препаратов: 0');
+    expect(
+      tester.getBottomLeft(counts.at(0)).dy,
+      tester.getBottomLeft(counts.at(1)).dy,
+    );
+    expect(tester.getSize(card('Машина')), tester.getSize(card(longRow)));
+    expect(tester.widget<Text>(find.text(longCard)).maxLines, 2);
+    expect(tester.widget<Text>(find.text(longRow)).maxLines, 1);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text(longCard));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text(longCard)).maxLines, isNull);
   });
 
   testWidgets('Storage deletion waits for confirmation', (tester) async {

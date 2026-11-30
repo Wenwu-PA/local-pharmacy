@@ -279,6 +279,7 @@ class PharmacyRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
+    this.titleMaxLines,
     this.subtitle,
     this.trailing,
     this.onTap,
@@ -286,6 +287,7 @@ class PharmacyRow extends StatelessWidget {
 
   final IconData icon;
   final String title;
+  final int? titleMaxLines;
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -315,6 +317,8 @@ class PharmacyRow extends StatelessWidget {
             children: [
               Text(
                 title,
+                maxLines: titleMaxLines,
+                overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
