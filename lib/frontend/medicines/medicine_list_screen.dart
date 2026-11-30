@@ -27,6 +27,34 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
   void _add() => openScreen(context, AddMedicineScreen(place: widget.place));
 
+  Future<void> _deletePlace(int medicineCount) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Удалить место хранения?'),
+        content: Text(
+          medicineCount == 0
+              ? 'Место «${widget.place.name}» будет удалено.'
+              : 'Место «${widget.place.name}» и все его лекарства будут '
+                    'удалены вместе с их расписаниями и записями в корзине.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Отмена'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    PharmacyScope.read(context).removePlace(widget.place);
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = PharmacyScope.of(context);
@@ -51,7 +79,16 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
     return PharmacyScreen(
       navigation: widget.navigation,
-      trailing: Icon(widget.place.icon),
+      trailing: Row(
+        children: [
+          Icon(widget.place.icon),
+          IconButton(
+            tooltip: 'Удалить место хранения',
+            onPressed: () => _deletePlace(medicines.length),
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
       children: [
         Intro(
           'Место хранения',

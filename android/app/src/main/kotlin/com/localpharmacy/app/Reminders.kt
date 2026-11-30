@@ -83,7 +83,8 @@ internal object Reminders {
             val old = byId[event.getString("id")]
             if (event.has("hour")) {
                 event.put("deliveredDay", old?.optInt("deliveredDay") ?: 0)
-                val due = old?.optLong("due", never) ?: never
+                val due = if (old != null && old.optLong("from", 0) == event.optLong("from", 0))
+                    old.optLong("due", never) else never
                 event.put("due", if (due != never) due else nextIntake(event, now))
             } else if (old?.optBoolean("finished") == true) {
                 event.put("finished", true)
@@ -102,13 +103,14 @@ internal object Reminders {
     }
 
     private fun nextIntake(event: JSONObject, now: Long): Long {
+        val start = event.optLong("from", now)
         val next = Calendar.getInstance().apply {
-            timeInMillis = now
+            timeInMillis = maxOf(now, start)
             set(Calendar.HOUR_OF_DAY, event.getInt("hour"))
             set(Calendar.MINUTE, event.getInt("minute"))
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1)
+            if (timeInMillis <= now || timeInMillis < start) add(Calendar.DAY_OF_YEAR, 1)
             if (calendarDay(timeInMillis) == event.optInt("deliveredDay")) add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis
         return if (next < event.getLong("until")) next else never

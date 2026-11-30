@@ -190,6 +190,7 @@ void main() {
     await tester.tap(find.text('+ Добавить'));
     await tester.pumpAndSettle();
     expect(find.text('Добавить\nлекарство.'), findsOneWidget);
+    expect(find.text('Дата начала приёма'), findsOneWidget);
     final fields = find.byType(TextFormField);
     expect(
       tester.getTopLeft(fields.at(1)).dy -
@@ -197,6 +198,28 @@ void main() {
       greaterThanOrEqualTo(16),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Storage deletion waits for confirmation', (tester) async {
+    final state = PharmacyState()
+      ..addPlace(StoragePlace('Дача', StorageKind.home));
+    await _openApp(tester, state: state);
+    await tester.tap(find.text('Аптека'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Дача'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Удалить место хранения'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+    expect(state.places.single.name, 'Дача');
+
+    await tester.tap(find.byTooltip('Удалить место хранения'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(state.places, isEmpty);
+    expect(find.text('Дача'), findsNothing);
   });
 
   testWidgets('A new pharmacy contains no sample entries', (tester) async {

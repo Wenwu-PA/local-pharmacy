@@ -101,6 +101,8 @@ class MedicineDetailScreen extends StatelessWidget {
                 'Дата покупки',
                 dates.formatCompactDate(medicine.purchased),
               ),
+              if (medicine.intakeStart case final DateTime start)
+                _Info('Дата начала приёма', dates.formatCompactDate(start)),
               _Info('Срок годности', dates.formatCompactDate(medicine.expires)),
               _Info('Хранится', medicine.place.name),
             ],

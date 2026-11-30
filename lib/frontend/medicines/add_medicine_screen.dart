@@ -23,6 +23,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   String _category = categories.first;
   String _unit = units.first;
   DateTime _purchase = DateUtils.dateOnly(DateTime.now());
+  DateTime? _intakeStart;
   DateTime? _expiry;
   bool _showExpiryError = false;
 
@@ -66,7 +67,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   Future<void> _next() async {
     final valid = _form.currentState!.validate();
     setState(() => _showExpiryError = _expiry == null);
-    if (!valid || _expiry == null) return;
+    if (!valid || _expiry == null || _intakeDateError != null) return;
 
     final pack = parseQuantity(_pack.text)!;
     final medicine = Medicine(
@@ -80,6 +81,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
       remaining: parseQuantity(_remaining.text) ?? pack,
       purchased: _purchase,
       expires: _expiry!,
+      intakeStart: _intakeStart,
     );
     FocusScope.of(context).unfocus();
     final saved = await openScreen<bool>(
@@ -87,6 +89,16 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
       ScheduleScreen(medicine: medicine, isNew: true),
     );
     if (mounted && saved == true) Navigator.pop(context);
+  }
+
+  String? get _intakeDateError {
+    final start = _intakeStart;
+    if (start == null) return null;
+    if (start.isBefore(_purchase)) return 'Выберите дату не раньше покупки';
+    if (_expiry != null && start.isAfter(_expiry!)) {
+      return 'Выберите дату в пределах срока годности';
+    }
+    return null;
   }
 
   @override
@@ -202,6 +214,29 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                 subtitle: dates.formatCompactDate(_purchase),
                 onTap: () => _pickDate(expiry: false),
               ),
+              PharmacyRow(
+                icon: Icons.schedule_outlined,
+                title: 'Дата начала приёма',
+                subtitle: _intakeStart == null
+                    ? 'Выбрать дату'
+                    : dates.formatCompactDate(_intakeStart!),
+                onTap: () async {
+                  final selected = await pickIntakeStartDate(
+                    context,
+                    purchase: _purchase,
+                    expiry: _expiry,
+                    current: _intakeStart,
+                  );
+                  if (mounted && selected != null) {
+                    setState(() => _intakeStart = selected);
+                  }
+                },
+              ),
+              if (_intakeDateError case final String error)
+                Text(
+                  error,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               PharmacyRow(
                 icon: Icons.event_outlined,
                 title: 'Срок годности',

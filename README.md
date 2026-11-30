@@ -16,7 +16,7 @@
 
 ## Сборка
 
-Нужны Flutter 3.38+, JDK 17 и Android SDK 36. Скопируйте [пример настроек подписи](android/key.properties.example) в `android/key.properties` и укажите пути к своему PKCS#12 и файлу пароля.
+Сборка проверена на Flutter 3.38.9, JDK 17 и Android SDK 36. Скопируйте [пример настроек подписи](android/key.properties.example) в `android/key.properties` и укажите пути к своему PKCS#12 и файлу пароля.
 
 ```sh
 flutter pub get

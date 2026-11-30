@@ -4,6 +4,26 @@ import '../shared/palette.dart';
 import '../shared/pharmacy_state.dart';
 import '../shared/screen.dart';
 
+Future<DateTime?> pickIntakeStartDate(
+  BuildContext context, {
+  required DateTime purchase,
+  required DateTime? expiry,
+  required DateTime? current,
+}) {
+  final now = DateUtils.dateOnly(DateTime.now());
+  final last = expiry ?? DateTime(now.year + 30, 12, 31);
+  var initial = current ?? now;
+  if (initial.isBefore(purchase)) initial = purchase;
+  if (initial.isAfter(last)) initial = last;
+  return showDatePicker(
+    context: context,
+    initialDate: initial,
+    firstDate: purchase,
+    lastDate: last,
+    helpText: 'Дата начала приёма',
+  );
+}
+
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key, required this.medicine, this.isNew = false});
 
@@ -44,12 +64,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   String _when = _custom;
   List<TimeOfDay?> _times = [null];
   String? _timeError;
+  DateTime? _intakeStart;
 
   @override
   void initState() {
     super.initState();
     final plan = widget.medicine.plan;
     _hasExistingPlan = plan != null;
+    _intakeStart = widget.medicine.intakeStart;
     _regular = _hasExistingPlan;
     _unit = plan?.unit ?? widget.medicine.unit;
     _amount = plan?.amount ?? _amount;
@@ -123,13 +145,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         times,
       );
     }
-    PharmacyScope.read(context).saveMedicine(widget.medicine, plan);
+    PharmacyScope.read(
+      context,
+    ).saveMedicine(widget.medicine, plan, intakeStart: _intakeStart);
     Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final doseUnits = {...units, widget.medicine.unit};
+    final doseUnits = {...units, widget.medicine.unit, _unit};
     return PharmacyScreen(
       footer: PrimaryAction(
         widget.isNew ? 'Сохранить препарат' : 'Сохранить план',
@@ -166,6 +190,25 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 10,
               children: [
+                if (!widget.isNew)
+                  PharmacyRow(
+                    icon: Icons.calendar_today_outlined,
+                    title: 'Дата начала приёма',
+                    subtitle: MaterialLocalizations.of(
+                      context,
+                    ).formatCompactDate(_intakeStart ?? DateTime.now()),
+                    onTap: () async {
+                      final selected = await pickIntakeStartDate(
+                        context,
+                        purchase: widget.medicine.purchased,
+                        expiry: widget.medicine.expires,
+                        current: _intakeStart,
+                      );
+                      if (mounted && selected != null) {
+                        setState(() => _intakeStart = selected);
+                      }
+                    },
+                  ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -191,6 +234,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     ),
                   ],
                 ),
+                if (_unit != widget.medicine.unit)
+                  Text(
+                    'Для автоматического списания выберите единицу остатка: ${widget.medicine.unit}.',
+                  ),
                 _countField(
                   'Приёмов в день',
                   _frequency,

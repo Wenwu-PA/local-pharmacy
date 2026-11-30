@@ -28,7 +28,15 @@ class _LocalPharmacyAppState extends State<LocalPharmacyApp> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _state.refresh);
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        if (state == AppLifecycleState.resumed) {
+          _state.refresh();
+        } else {
+          _state.pause();
+        }
+      },
+    );
     _state.refresh();
   }
 
